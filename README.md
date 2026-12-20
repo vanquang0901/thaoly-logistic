@@ -5,12 +5,12 @@
 ## Bắt đầu
 
 ```bash
-npm install
+pnpm install
 cp .env.example .env.local   # rồi điền thông tin Supabase
 npm run dev                  # http://localhost:3000
 ```
 
-Yêu cầu Node.js 24 (xem `.nvmrc`).
+Yêu cầu Node.js 24 (xem `.nvmrc`). Dự án dùng pnpm (`pnpm-lock.yaml`); đừng chạy `npm install` để không sinh lại `package-lock.json`, vì Vercel chọn trình quản lý gói theo lockfile có trong repo. Các lệnh `npm run ...` bên dưới vẫn dùng được.
 
 | Lệnh | Việc |
 | --- | --- |
