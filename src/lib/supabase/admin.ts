@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "./database.types";
 
@@ -24,4 +24,12 @@ export function createAdminClient() {
   return createClient<Database>(url, secretKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+}
+
+/**
+ * Client admin dùng cho các bảng của NM Tracking (chưa sinh kiểu bằng `npm run db:types`).
+ * Mọi nơi gọi hàm này phải tự kiểm tra quyền của người dùng trước khi ghi.
+ */
+export function createAdminDb(): SupabaseClient {
+  return createAdminClient() as unknown as SupabaseClient;
 }

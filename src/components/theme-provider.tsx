@@ -3,12 +3,12 @@
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 
 /**
- * Bật dark mode theo class `.dark` trên <html> (cách shadcn/ui dùng).
- * Mặc định theo cài đặt của hệ điều hành; dùng `useTheme()` từ "next-themes" để làm nút đổi giao diện.
+ * Hệ thống chỉ dùng giao diện sáng theo thiết kế NM Tracking, không đổi theo cài đặt dark mode của máy.
+ * Muốn mở lại dark mode: bỏ `forcedTheme`, bật `enableSystem` và chỉnh bảng màu `.dark` trong globals.css.
  */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   return (
-    <NextThemesProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <NextThemesProvider attribute="class" defaultTheme="light" forcedTheme="light" enableSystem={false} disableTransitionOnChange>
       {children}
     </NextThemesProvider>
   );

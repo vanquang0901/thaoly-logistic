@@ -5,7 +5,26 @@ export const ROUTES = {
   home: "/",
   login: "/login",
   dashboard: "/dashboard",
+  /** Chi tiết lô hàng: /trips/<id>; tạo chuyến: /trips/new. */
+  trips: "/trips",
+  tripNew: "/trips/new",
+  /** Quản lý tài khoản (chỉ quản trị viên). */
+  users: "/users",
+  /** Danh sách chuyến của tài xế. */
+  driver: "/driver",
+  /** Link chuyến gửi cho tài xế: /c/<mã>. */
+  tripLink: "/c",
+  /** Đã đăng nhập nhưng tài khoản chưa được cấp vai trò hoặc đã bị khoá. */
+  noAccess: "/no-access",
 } as const;
+
+export function tripPath(id: string): string {
+  return `${ROUTES.trips}/${id}`;
+}
+
+export function tripLinkPath(code: string): string {
+  return `${ROUTES.tripLink}/${code}`;
+}
 
 /** Tiền tố của toàn bộ API (src/app/apis/...). */
 export const API_PREFIX = "/apis";
@@ -14,7 +33,14 @@ export const API_PREFIX = "/apis";
  * Các tiền tố route PRIVATE — bắt buộc đăng nhập.
  * Khi thêm một khu vực private mới (vd. "/orders"), thêm tiền tố vào đây và đặt page trong src/app/(private)/.
  */
-export const PRIVATE_ROUTE_PREFIXES: readonly string[] = [ROUTES.dashboard];
+export const PRIVATE_ROUTE_PREFIXES: readonly string[] = [
+  ROUTES.dashboard,
+  ROUTES.trips,
+  ROUTES.users,
+  ROUTES.driver,
+  ROUTES.tripLink,
+  ROUTES.noAccess,
+];
 
 /** Route chỉ dành cho khách chưa đăng nhập — đã đăng nhập thì chuyển về dashboard. */
 export const AUTH_ROUTES: readonly string[] = [ROUTES.login];

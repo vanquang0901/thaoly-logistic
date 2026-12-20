@@ -143,6 +143,18 @@ export async function verifyPhoneOtp(
   redirect(getSafeRedirectPath(formData.get("next")));
 }
 
+/**
+ * Đăng xuất nhưng không chuyển trang: nút Đăng xuất gọi hàm này rồi tự tải lại trang /login,
+ * để trình duyệt bỏ hẳn các trang của người vừa đăng xuất (Next giữ trang cũ ẩn trong DOM khi chuyển trang phía client).
+ */
+export async function signOut(): Promise<void> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createClient();
+    await supabase.auth.signOut();
+  }
+}
+
+/** Đăng xuất rồi chuyển về trang đăng nhập (dùng khi trình duyệt chưa chạy JavaScript). */
 export async function logout(): Promise<void> {
   if (isSupabaseConfigured()) {
     const supabase = await createClient();

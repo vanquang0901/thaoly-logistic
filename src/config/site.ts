@@ -3,6 +3,8 @@
  * Sửa tên, mô tả, từ khoá tại đây — mọi nơi khác đều đọc từ file này.
  */
 export const siteConfig = {
+  /** Số điện thoại văn phòng cho nút "Gọi văn phòng" trên màn hình tài xế (NEXT_PUBLIC_OFFICE_PHONE). */
+  officePhone: process.env.NEXT_PUBLIC_OFFICE_PHONE ?? "",
   name: "Thaoly Logistic",
   shortName: "Thaoly",
   description:

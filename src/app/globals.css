@@ -5,9 +5,18 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --color-control: var(--control);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-info-soft: var(--info-soft);
+  --color-navy: var(--navy);
+  --color-sky: var(--sky);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-be-vietnam);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -49,38 +58,49 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  /* Bảng màu theo thiết kế NM Tracking: nền xám nhạt, thẻ trắng, xanh navy làm màu chính. */
+  --background: #f5f7fa;
+  --foreground: #1b2430;
+  --card: #ffffff;
+  --card-foreground: #1b2430;
+  --popover: #ffffff;
+  --popover-foreground: #1b2430;
+  --primary: #1f4e8c;
+  --primary-foreground: #ffffff;
+  --secondary: #eef1f5;
+  --secondary-foreground: #344054;
+  --muted: #eef1f5;
+  --muted-foreground: #5b6472;
+  --accent: #e9eef5;
+  --accent-foreground: #0f2a4a;
+  --destructive: #b42318;
+  --border: #e3e8ef;
+  --input: #98a2b3;
+  --ring: #1f4e8c;
+  --chart-1: #1f4e8c;
+  --chart-2: #067647;
+  --chart-3: #93370d;
+  --chart-4: #b42318;
+  --chart-5: #5b6472;
+  --radius: 0.5rem;
+  --sidebar: #0f2a4a;
+  --sidebar-foreground: #c9d6e8;
+  --sidebar-primary: #1f4e8c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #17375e;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #9db4d3;
+  --sidebar-ring: #7fb2f0;
+  /* Màu trạng thái (nhãn, thanh tiến độ, cảnh báo). */
+  --control: #d0d7e2;
+  --success: #067647;
+  --success-soft: #dcfae6;
+  --warning: #93370d;
+  --warning-soft: #fef0c7;
+  --danger-soft: #fee4e2;
+  --info-soft: #e0eaff;
+  --navy: #0f2a4a;
+  --sky: #7fb2f0;
 }
 
 .dark {
