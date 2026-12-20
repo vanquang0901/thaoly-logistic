@@ -1,6 +1,7 @@
 "use client";
 
 import { REGEXP_ONLY_DIGITS } from "input-otp";
+import { Phone } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 
@@ -45,19 +46,22 @@ export function PhoneLoginForm() {
     <form action={requestAction} className="flex flex-col gap-4" noValidate>
       <div className="flex flex-col gap-2">
         <Label htmlFor="phone">Số điện thoại</Label>
-        <Input
-          id="phone"
-          name="phone"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          placeholder="0901 234 567"
-          required
-          defaultValue={state.phoneInput ?? toLocalPhone(state.phone)}
-          aria-invalid={state.error ? true : undefined}
-          aria-describedby={state.error ? "phone-error" : undefined}
-          className="h-10"
-        />
+        <div className="relative">
+          <Phone aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-muted-foreground" />
+          <Input
+            id="phone"
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="0901 234 567"
+            required
+            defaultValue={state.phoneInput ?? toLocalPhone(state.phone)}
+            aria-invalid={state.error ? true : undefined}
+            aria-describedby={state.error ? "phone-error" : undefined}
+            className="pl-10"
+          />
+        </div>
       </div>
 
       {state.error && (
@@ -66,7 +70,7 @@ export function PhoneLoginForm() {
         </Alert>
       )}
 
-      <Button type="submit" size="lg" disabled={isRequesting} className="mt-2 h-10">
+      <Button type="submit" size="lg" disabled={isRequesting} className="mt-1">
         {isRequesting ? "Đang gửi mã…" : "Gửi mã xác nhận"}
       </Button>
     </form>
@@ -119,11 +123,12 @@ function OtpStep({ phone, next, resendAction, isResending, onChangePhone }: OtpS
             onComplete={() => formRef.current?.requestSubmit()}
             aria-describedby="token-hint"
             aria-invalid={state.error ? true : undefined}
-            containerClassName="mt-1"
+            containerClassName="mt-1 w-full"
           >
-            <InputOTPGroup>
+            {/* Sáu ô rời, chia đều chiều ngang để vừa cả màn hình điện thoại hẹp. */}
+            <InputOTPGroup className="w-full gap-2">
               {Array.from({ length: OTP_LENGTH }, (_, index) => (
-                <InputOTPSlot key={index} index={index} className="size-10 text-base" />
+                <InputOTPSlot key={index} index={index} className="h-12 w-auto min-w-0 flex-1 rounded-lg border bg-card text-lg font-semibold first:rounded-lg last:rounded-lg" />
               ))}
             </InputOTPGroup>
           </InputOTP>
@@ -135,7 +140,7 @@ function OtpStep({ phone, next, resendAction, isResending, onChangePhone }: OtpS
           </Alert>
         )}
 
-        <Button type="submit" size="lg" disabled={isVerifying || code.length < OTP_LENGTH} className="h-10">
+        <Button type="submit" size="lg" disabled={isVerifying || code.length < OTP_LENGTH}>
           {isVerifying ? "Đang xác nhận…" : "Xác nhận"}
         </Button>
       </form>
