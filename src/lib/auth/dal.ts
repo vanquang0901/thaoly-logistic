@@ -15,7 +15,7 @@ export type AuthUser = {
   id: string;
   /** `null` với tài khoản đăng nhập bằng số điện thoại. */
   email: string | null;
-  /** Số điện thoại dạng quốc tế không có dấu "+" (vd. "84901234567"); `null` với tài khoản email. */
+  /** Số điện thoại dạng quốc tế không có dấu "+" (vd. "84901XXXXXX"); `null` với tài khoản email. */
   phone: string | null;
   /** Tên hiển thị: họ tên trong hồ sơ, nếu chưa có thì email hoặc số điện thoại. */
   displayName: string;

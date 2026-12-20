@@ -122,7 +122,7 @@ export async function createDriverAccount(_prev: AccountFormState, formData: For
       error: "Vui lòng kiểm tra lại thông tin.",
       fieldErrors: {
         ...(parsed.success ? {} : z.flattenError(parsed.error).fieldErrors),
-        ...(phone ? {} : { phone: ["Số di động Việt Nam không hợp lệ. Ví dụ: 0901 234 567."] }),
+        ...(phone ? {} : { phone: ["Số di động Việt Nam không hợp lệ. Ví dụ: 0901 XXX XXX."] }),
       },
     };
   }

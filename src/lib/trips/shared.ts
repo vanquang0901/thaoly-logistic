@@ -202,7 +202,7 @@ export function fmtKg(value: number | null | undefined): string {
   return `${Math.round(value).toLocaleString("vi-VN").replace(/,/g, ".")} kg`;
 }
 
-/** "+84901234567" -> "0901 234 567" */
+/** "+84901XXXXXX" -> "0901 XXX XXX" */
 export function fmtPhone(phone: string | null | undefined): string {
   if (!phone) return "";
   const local = phone.replace(/^\+?84/, "0");

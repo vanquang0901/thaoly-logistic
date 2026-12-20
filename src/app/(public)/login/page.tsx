@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ROUTES } from "@/config/routes";
 import { siteConfig } from "@/config/site";
-import { STEPS, fmtPhone } from "@/lib/trips/shared";
+import { STEPS } from "@/lib/trips/shared";
 
 import { LoginForm } from "./login-form";
 import { PhoneLoginForm } from "./phone-login-form";
@@ -113,9 +113,10 @@ export default function LoginPage() {
             {siteConfig.officePhone ? (
               <>
                 {" "}
-                hoặc gọi văn phòng{" "}
+                hoặc{" "}
+                {/* Chỉ để link bấm gọi, không hiện số văn phòng trên trang công khai. */}
                 <a href={`tel:${siteConfig.officePhone}`} className="font-semibold whitespace-nowrap text-primary underline underline-offset-4">
-                  {fmtPhone(siteConfig.officePhone)}
+                  gọi văn phòng
                 </a>
                 .
               </>

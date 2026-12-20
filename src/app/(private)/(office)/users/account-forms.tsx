@@ -63,7 +63,7 @@ export function CreateAccountForms() {
                     label="Số điện thoại"
                     type="tel"
                     errors={errors.phone}
-                    placeholder="0901 234 567"
+                    placeholder="0901 XXX XXX"
                     autoComplete="off"
                     hint="Tài xế đăng nhập bằng số này và mã gửi qua SMS."
                   />

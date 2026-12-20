@@ -54,7 +54,7 @@ export function PhoneLoginForm() {
             type="tel"
             inputMode="tel"
             autoComplete="tel"
-            placeholder="0901 234 567"
+            placeholder="0901 XXX XXX"
             required
             defaultValue={state.phoneInput ?? toLocalPhone(state.phone)}
             aria-invalid={state.error ? true : undefined}
@@ -160,7 +160,7 @@ function OtpStep({ phone, next, resendAction, isResending, onChangePhone }: OtpS
   );
 }
 
-/** "+84901234567" -> "0901234567" để điền lại vào ô nhập khi người dùng muốn đổi số. */
+/** "+84901XXXXXX" -> "0901XXXXXX" để điền lại vào ô nhập khi người dùng muốn đổi số. */
 function toLocalPhone(e164: string | undefined): string | undefined {
   return e164?.replace(/^\+84/, "0");
 }

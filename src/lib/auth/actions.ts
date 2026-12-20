@@ -77,7 +77,7 @@ export async function requestPhoneOtp(
   const phone = normalizeVietnamPhone(phoneInput);
 
   if (!phone) {
-    return { error: "Số điện thoại không hợp lệ. Ví dụ: 0901 234 567.", phoneInput };
+    return { error: "Số điện thoại không hợp lệ. Ví dụ: 0901 XXX XXX.", phoneInput };
   }
   if (!isSupabaseConfigured()) {
     return { error: "Hệ thống chưa được cấu hình Supabase. Vui lòng liên hệ quản trị viên.", phoneInput };

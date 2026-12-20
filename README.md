@@ -71,7 +71,7 @@ Cấu hình một lần trên Supabase Dashboard:
 
 Tài khoản tài xế (đăng nhập bằng số điện thoại) do quản trị viên tạo trong màn hình **Tài khoản**, xem mục "Theo dõi vận chuyển nội địa" bên dưới.
 
-Thử không tốn SMS: trong cấu hình Phone provider có mục số điện thoại thử nghiệm với mã cố định (vd. `84901234567=123456`). Provider vẫn phải được bật, nhưng điền thông tin giả cũng được.
+Thử không tốn SMS: trong cấu hình Phone provider có mục số điện thoại thử nghiệm với mã cố định (vd. `84901XXXXXX=123456`). Provider vẫn phải được bật, nhưng điền thông tin giả cũng được.
 
 Ghi chú về code:
 
