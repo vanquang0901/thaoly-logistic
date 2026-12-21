@@ -1,16 +1,17 @@
+import Image from "next/image";
+
 import { siteConfig } from "@/config/site";
 
-/** Logo và hai dòng tên (họ tên, MSSV) trên nền navy. */
+/** Logo NM (trên ô nền trắng) và hai dòng tên hệ thống trên nền navy. */
 export function Brand() {
   return (
-    <span className="flex items-center gap-2.5">
-      <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="shrink-0 text-sky">
-        <rect x="3" y="9" width="26" height="15" rx="2" />
-        <path d="M9 12v9M14 12v9M19 12v9M24 12v9" />
-      </svg>
+    <span className="flex items-center gap-3">
+      <span className="flex h-9 w-[52px] shrink-0 items-center justify-center rounded-lg bg-white lg:h-11 lg:w-16">
+        <Image src="/logo-nm.png" alt="Logo NM Shipping" width={578} height={313} sizes="54px" className="h-auto w-11 lg:w-[54px]" />
+      </span>
       <span className="flex flex-col leading-tight whitespace-nowrap">
-        <span className="text-[17px] font-bold text-white">{siteConfig.name}</span>
-        <span className="text-xs text-[#9db4d3]">{siteConfig.description}</span>
+        <span className="text-[17px] font-bold text-white">{siteConfig.brandName}</span>
+        <span className="text-xs text-[#9db4d3]">{siteConfig.brandOwner}</span>
       </span>
     </span>
   );

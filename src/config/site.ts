@@ -7,10 +7,13 @@ export const siteConfig = {
   officePhone: process.env.NEXT_PUBLIC_OFFICE_PHONE ?? "",
   /** Tên công ty trong tin nhắn gửi tài xế ("Logistic Company gửi anh … chuyến …"). */
   companyName: "Logistic Company",
-  /** Dòng 1 của logo, đồng thời là tiêu đề trang (title, Open Graph). */
+  /** Hai dòng chữ cạnh logo trên menu, thanh trên của tài xế và trang đăng nhập. */
+  brandName: "NM Tracking",
+  brandOwner: "NM Shipping",
+  /** Tiêu đề trang (title, Open Graph) và trang chủ. */
   name: "Lê Nguyễn Thảo Ly",
   shortName: "Thảo Ly",
-  /** Dòng 2 của logo, đồng thời là mô tả trang (description, Open Graph). */
+  /** Mô tả trang (description, Open Graph) và trang chủ. */
   description: "MSSV: 23132064",
   keywords: ["logistics", "vận chuyển", "giao nhận hàng hoá", "vận tải", "Lê Nguyễn Thảo Ly", "23132064"],
   locale: "vi_VN",
