@@ -1,4 +1,4 @@
-import { Mail, Smartphone } from "lucide-react";
+import { Briefcase, Truck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -78,29 +78,29 @@ export default function LoginPage() {
         <div className="flex w-full max-w-md flex-col gap-5">
           <div className="rounded-2xl border bg-card p-6 shadow-[0_8px_30px_rgb(15_42_74/0.08)] sm:p-8">
             <h1 className="text-2xl font-bold tracking-tight">Đăng nhập</h1>
-            <p className="mt-1.5 mb-6 text-sm text-muted-foreground">Chọn cách đăng nhập phù hợp với tài khoản của bạn.</p>
+            <p className="mt-1.5 mb-6 text-sm text-muted-foreground">Chọn loại tài khoản của bạn để đăng nhập.</p>
 
             <Tabs defaultValue="phone" className="gap-5">
               <TabsList className="w-full group-data-horizontal/tabs:h-11">
                 <TabsTrigger value="phone">
-                  <Smartphone aria-hidden="true" />
-                  Số điện thoại
+                  <Truck aria-hidden="true" />
+                  Tài xế
                 </TabsTrigger>
                 <TabsTrigger value="email">
-                  <Mail aria-hidden="true" />
-                  Email
+                  <Briefcase aria-hidden="true" />
+                  Giao nhận
                 </TabsTrigger>
               </TabsList>
 
               {/* Hai form đọc ?next= từ URL (useSearchParams) nên cần Suspense để phần còn lại được prerender. */}
               <TabsContent value="phone" className="flex flex-col gap-4">
-                <p className="text-sm text-muted-foreground">Dành cho tài xế. Mã xác nhận được gửi qua SMS.</p>
+                <p className="text-sm text-muted-foreground">Tài xế đăng nhập bằng số điện thoại. Mã xác nhận được gửi qua SMS.</p>
                 <Suspense fallback={<Skeleton className="h-36" />}>
                   <PhoneLoginForm />
                 </Suspense>
               </TabsContent>
               <TabsContent value="email" className="flex flex-col gap-4">
-                <p className="text-sm text-muted-foreground">Dành cho nhân viên văn phòng.</p>
+                <p className="text-sm text-muted-foreground">Bộ phận giao nhận và quản trị viên đăng nhập bằng email.</p>
                 <Suspense fallback={<Skeleton className="h-56" />}>
                   <LoginForm />
                 </Suspense>
