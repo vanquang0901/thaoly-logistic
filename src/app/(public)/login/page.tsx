@@ -15,7 +15,7 @@ import { PhoneLoginForm } from "./phone-login-form";
 
 export const metadata: Metadata = {
   title: "Đăng nhập",
-  description: `Đăng nhập vào hệ thống ${siteConfig.name}.`,
+  description: `Đăng nhập hệ thống theo dõi vận chuyển nội địa. ${siteConfig.name} — ${siteConfig.description}.`,
   alternates: { canonical: ROUTES.login },
   // Trang đăng nhập không cần xuất hiện trên kết quả tìm kiếm.
   robots: { index: false, follow: false },
@@ -71,7 +71,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <p className="relative hidden text-xs text-[#9db4d3] lg:block">Hệ thống nội bộ của {siteConfig.name}. Chỉ dành cho tài khoản đã được cấp.</p>
+        <p className="relative hidden text-xs text-[#9db4d3] lg:block">Hệ thống nội bộ. Chỉ dành cho tài khoản đã được cấp.</p>
       </section>
 
       <section className="relative -mt-16 flex flex-1 items-start justify-center px-4 pb-10 lg:mt-0 lg:items-center lg:p-10">

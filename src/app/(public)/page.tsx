@@ -12,10 +12,10 @@ export const metadata: Metadata = {
 export default function HomePage() {
   const siteUrl = getSiteUrl();
 
-  // Dữ liệu có cấu trúc (schema.org) giúp công cụ tìm kiếm hiểu về doanh nghiệp.
+  // Dữ liệu có cấu trúc (schema.org) giúp công cụ tìm kiếm hiểu về website.
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Organization",
+    "@type": "WebSite",
     name: siteConfig.name,
     description: siteConfig.description,
     url: siteUrl,

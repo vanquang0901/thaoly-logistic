@@ -1,3 +1,5 @@
+import { siteConfig } from "@/config/site";
+
 /** Logo và hai dòng tên (họ tên, MSSV) trên nền navy. */
 export function Brand() {
   return (
@@ -7,8 +9,8 @@ export function Brand() {
         <path d="M9 12v9M14 12v9M19 12v9M24 12v9" />
       </svg>
       <span className="flex flex-col leading-tight whitespace-nowrap">
-        <span className="text-[17px] font-bold text-white">Lê Nguyễn Thảo Ly</span>
-        <span className="text-xs text-[#9db4d3]">MSSV: 23132064</span>
+        <span className="text-[17px] font-bold text-white">{siteConfig.name}</span>
+        <span className="text-xs text-[#9db4d3]">{siteConfig.description}</span>
       </span>
     </span>
   );

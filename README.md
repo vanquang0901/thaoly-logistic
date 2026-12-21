@@ -1,4 +1,4 @@
-# Thaoly Logistic
+# Lê Nguyễn Thảo Ly — MSSV: 23132064
 
 Ứng dụng Next.js 16 (App Router, thư mục `src/`) dùng Supabase làm database + xác thực, Cloudinary để lưu file/hình ảnh, giao diện bằng shadcn/ui + Tailwind CSS, deploy trên Vercel.
 
