@@ -119,8 +119,8 @@ async function TripDetail({ params, searchParams }: PageProps) {
             <p>
               Sao chép tin nhắn dưới đây và gửi cho tài xế {driverName} ({fmtPhone(driverPhone)}) qua Zalo hoặc SMS. Tài xế đăng nhập bằng số điện thoại này để mở chuyến.
             </p>
-            <p className="rounded-md bg-muted p-3 text-foreground">{driverMessage(trip, driverName, link, siteConfig.name)}</p>
-            <TripLinkActions message={driverMessage(trip, driverName, link, siteConfig.name)} link={link} />
+            <p className="rounded-md bg-muted p-3 text-foreground">{driverMessage(trip, driverName, link, siteConfig.companyName)}</p>
+            <TripLinkActions message={driverMessage(trip, driverName, link, siteConfig.companyName)} link={link} />
           </AlertDescription>
         </Alert>
       )}
@@ -405,7 +405,7 @@ async function TripDetail({ params, searchParams }: PageProps) {
                 <div className="flex flex-col gap-2">
                   <p className="text-muted-foreground">Gửi lại link cho tài xế qua Zalo hoặc SMS:</p>
                   <p className="rounded-md bg-muted p-2 break-all">{link}</p>
-                  <TripLinkActions message={driverMessage(trip, driverName, link, siteConfig.name)} link={link} />
+                  <TripLinkActions message={driverMessage(trip, driverName, link, siteConfig.companyName)} link={link} />
                 </div>
               )}
               {active && can(user.role, "trips.create") && <CancelTripButton tripId={trip.id} />}

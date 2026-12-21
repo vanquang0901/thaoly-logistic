@@ -5,6 +5,8 @@
 export const siteConfig = {
   /** Số điện thoại văn phòng cho nút "Gọi văn phòng" trên màn hình tài xế (NEXT_PUBLIC_OFFICE_PHONE). */
   officePhone: process.env.NEXT_PUBLIC_OFFICE_PHONE ?? "",
+  /** Tên công ty trong tin nhắn gửi tài xế ("Logistic Company gửi anh … chuyến …"). */
+  companyName: "Logistic Company",
   /** Dòng 1 của logo, đồng thời là tiêu đề trang (title, Open Graph). */
   name: "Lê Nguyễn Thảo Ly",
   shortName: "Thảo Ly",
