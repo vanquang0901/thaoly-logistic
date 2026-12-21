@@ -8,15 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { nativeSelectClass as selectClass } from "@/components/ui/native-select";
 import { FileUploader } from "@/components/upload/file-uploader";
 import { ROUTES } from "@/config/routes";
 import type { UploadedFile } from "@/lib/cloudinary/upload-kinds";
 import { createTrip, type CreateTripState } from "@/lib/trips/actions";
 import type { DriverOption } from "@/lib/trips/queries";
-import { CONTAINER_TYPES, DEFAULT_ALERT_CUTOFF_HOURS, DEFAULT_ALERT_STALE_HOURS, fmtPhone } from "@/lib/trips/shared";
-
-const selectClass =
-  "h-11 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
+import { CONTAINER_TYPES, fmtPhone } from "@/lib/trips/shared";
 
 const initialState: CreateTripState = {};
 
@@ -49,11 +47,21 @@ export function TripForm({ drivers, uploadsEnabled }: { drivers: DriverOption[];
       }}
     >
       <Section number={1} title="Lô hàng">
-        <Field name="job_code" label="Mã Job *" errors={errors.job_code} placeholder="VD: NME26120045" />
+        <Field name="job_code" label="Mã Job *" errors={errors.job_code} placeholder="VD: NME26120045" hint="Nhập đúng mã Job trên FMS để đối chiếu" />
+        <Field
+          name="container_seq"
+          label="Container thứ (trong lô) *"
+          type="number"
+          step="1"
+          min={1}
+          defaultValue="1"
+          errors={errors.container_seq}
+          hint="Lô một container thì để 1"
+        />
         <Field name="customer" label="Khách hàng *" errors={errors.customer} />
-        <Field name="booking_no" label="Số booking" errors={errors.booking_no} />
+        <Field name="booking_no" label="Số booking *" errors={errors.booking_no} />
+        <Field name="shipping_line" label="Hãng tàu *" errors={errors.shipping_line} />
         <Field name="hbl_no" label="Số HBL" errors={errors.hbl_no} />
-        <Field name="shipping_line" label="Hãng tàu" errors={errors.shipping_line} />
         <div className="flex flex-col gap-2">
           <Label htmlFor="container_type">Loại container *</Label>
           <select id="container_type" name="container_type" defaultValue="40'HC" className={selectClass}>
@@ -68,6 +76,9 @@ export function TripForm({ drivers, uploadsEnabled }: { drivers: DriverOption[];
         <Field name="cutoff_at" label="Giờ cắt máng *" type="datetime-local" errors={errors.cutoff_at} />
         <Field name="si_deadline_at" label="Hạn gửi SI" type="datetime-local" errors={errors.si_deadline_at} />
         <Field name="vgm_deadline_at" label="Hạn khai VGM" type="datetime-local" errors={errors.vgm_deadline_at} />
+        <p className="text-xs text-muted-foreground sm:col-span-2">
+          Thông tin lô hàng nhập theo Booking Confirmation. Lô có nhiều container thì tạo mỗi container một chuyến, mỗi tài xế có link riêng.
+        </p>
       </Section>
 
       <Section number={2} title="Nhà xe và tài xế">
@@ -85,7 +96,8 @@ export function TripForm({ drivers, uploadsEnabled }: { drivers: DriverOption[];
             <option value="">Chọn tài xế</option>
             {drivers.map((driver) => (
               <option key={driver.id} value={driver.id}>
-                {driver.full_name} · {fmtPhone(driver.phone)}
+                {driver.full_name}
+                {driver.phone ? ` · ${fmtPhone(driver.phone)}` : ""}
                 {driver.carrier ? ` · ${driver.carrier}` : ""}
               </option>
             ))}
@@ -160,34 +172,6 @@ export function TripForm({ drivers, uploadsEnabled }: { drivers: DriverOption[];
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>Cảnh báo tự động</h2>
-          </CardTitle>
-          <CardDescription>Đang dùng mức mặc định của Công ty, có thể chỉnh riêng cho chuyến này.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <Field
-            name="alert_cutoff_hours"
-            label="Báo khi chưa rời kho mà giờ cắt máng chỉ còn (giờ)"
-            type="number"
-            defaultValue={String(DEFAULT_ALERT_CUTOFF_HOURS)}
-            errors={errors.alert_cutoff_hours}
-          />
-          <Field
-            name="alert_stale_hours"
-            label="Báo khi tài xế không cập nhật quá (giờ)"
-            type="number"
-            defaultValue={String(DEFAULT_ALERT_STALE_HOURS)}
-            errors={errors.alert_stale_hours}
-          />
-          <p className="text-xs text-muted-foreground sm:col-span-2">
-            Cảnh báo hiện ở mục Cần xử lý trên Tổng quan, cho người phụ trách lô hàng và Bộ phận giao nhận.
-          </p>
-        </CardContent>
-      </Card>
-
       {state.error && (
         <Alert variant="destructive">
           <AlertDescription>{state.error}</AlertDescription>
@@ -227,12 +211,15 @@ type FieldProps = {
   type?: string;
   placeholder?: string;
   defaultValue?: string;
+  step?: string;
+  min?: number;
+  hint?: string;
   value?: string;
   onChange?: (value: string) => void;
   errors?: string[];
 };
 
-function Field({ name, label, type = "text", placeholder, defaultValue, value, onChange, errors }: FieldProps) {
+function Field({ name, label, type = "text", placeholder, defaultValue, step, min, hint, value, onChange, errors }: FieldProps) {
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={name}>{label}</Label>
@@ -240,15 +227,21 @@ function Field({ name, label, type = "text", placeholder, defaultValue, value, o
         id={name}
         name={name}
         type={type}
-        step={type === "number" ? "0.5" : undefined}
-        min={type === "number" ? 0 : undefined}
+        step={step}
+        min={min}
+        inputMode={type === "number" ? "numeric" : undefined}
         placeholder={placeholder}
         defaultValue={onChange ? undefined : defaultValue}
         value={onChange ? value : undefined}
         onChange={onChange ? (event) => onChange(event.target.value) : undefined}
         aria-invalid={errors ? true : undefined}
-        aria-describedby={errors ? `${name}-error` : undefined}
+        aria-describedby={errors ? `${name}-error` : hint ? `${name}-hint` : undefined}
       />
+      {hint && !errors && (
+        <p id={`${name}-hint`} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
       <FieldError id={`${name}-error`} errors={errors} />
     </div>
   );

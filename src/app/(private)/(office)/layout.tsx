@@ -43,6 +43,8 @@ async function Sidebar() {
   const items: NavItem[] = [];
   if (can(user.role, "trips.view")) items.push({ href: ROUTES.dashboard, label: "Tổng quan", icon: "dashboard" });
   if (can(user.role, "trips.create")) items.push({ href: ROUTES.tripNew, label: "Tạo chuyến", icon: "tripNew" });
+  if (can(user.role, "reports.view")) items.push({ href: ROUTES.reports, label: "Báo cáo nhà xe", icon: "reports" });
+  if (can(user.role, "trips.view")) items.push({ href: ROUTES.rules, label: "Quy tắc vận hành", icon: "rules" });
   if (can(user.role, "users.manage")) items.push({ href: ROUTES.users, label: "Tài khoản", icon: "users" });
 
   return (

@@ -4,7 +4,7 @@
 
 /** 5 mốc tài xế cập nhật trong một chuyến. */
 export const STEPS = [
-  { step: 1, name: "Đã lấy container rỗng", short: "Lấy rỗng", task: "Lấy container rỗng: số container, ảnh", photoLabel: "Chụp ảnh container" },
+  { step: 1, name: "Đã lấy container rỗng", short: "Lấy rỗng", task: "Lấy container rỗng: số container, ảnh", photoLabel: "Chụp ảnh cửa container" },
   { step: 2, name: "Đã đến kho khách hàng", short: "Đến kho", task: "Đến kho khách hàng: bấm xác nhận", photoLabel: null },
   { step: 3, name: "Đóng hàng xong", short: "Đóng hàng", task: "Đóng hàng xong: số seal, trọng lượng, ảnh seal", photoLabel: "Chụp ảnh seal" },
   { step: 4, name: "Đã rời kho", short: "Rời kho", task: "Rời kho: bấm xác nhận", photoLabel: null },
@@ -31,8 +31,29 @@ export function defaultTareKg(containerType: string): number | null {
   return CONTAINER_TYPES.find((type) => type.value === containerType)?.tareKg ?? null;
 }
 
-export const DEFAULT_ALERT_CUTOFF_HOURS = 4;
+/**
+ * Giờ rời kho chậm nhất = giờ cắt máng − thời gian chạy từ kho ra cảng − thời gian dự phòng.
+ * Thời gian chạy lấy theo các chuyến trước trên cùng tuyến; chưa có dữ liệu thì dùng mức mặc định.
+ */
+export const BUFFER_HOURS = 2;
+export const DEFAULT_TRAVEL_HOURS = 2;
+export const DEFAULT_ALERT_CUTOFF_HOURS = DEFAULT_TRAVEL_HOURS + BUFFER_HOURS;
 export const DEFAULT_ALERT_STALE_HOURS = 2;
+
+/** Loại ghi chú nội bộ. */
+export const NOTE_KINDS = [
+  { value: "info", label: "Thông tin" },
+  { value: "urgent", label: "Cần xử lý gấp" },
+  { value: "customer_informed", label: "Đã báo khách" },
+] as const;
+export type NoteKind = (typeof NOTE_KINDS)[number]["value"];
+
+export function noteKindLabel(kind: string): string {
+  return NOTE_KINDS.find((item) => item.value === kind)?.label ?? "Thông tin";
+}
+
+/** Số chuyến hiển thị trên mỗi trang của Tổng quan. */
+export const TRIPS_PER_PAGE = 20;
 
 export type TripStatusValue = "assigned" | "accepted" | "declined" | "completed" | "cancelled";
 
@@ -42,6 +63,8 @@ export type Trip = {
   id: string;
   code: string;
   job_code: string;
+  /** Thứ tự container trong lô (1, 2, ...): mỗi container của một Job là một chuyến riêng. */
+  container_seq: number;
   customer: string;
   booking_no: string | null;
   hbl_no: string | null;
@@ -70,12 +93,31 @@ export type Trip = {
   seal_no: string | null;
   cargo_weight_kg: number | null;
   tare_weight_kg: number | null;
+  max_gross_kg: number | null;
   data_confirmed_at: string | null;
   data_confirmed_by: string | null;
+  /** Văn phòng đã thu hồi link: tài xế không mở được cho tới khi được cấp link mới. */
+  link_revoked_at: string | null;
   created_at: string;
 };
 
-export type Photo = { url: string; publicId: string };
+/** Ảnh hiện trường; `takenAt` là giờ chụp do máy tài xế ghi. */
+export type Photo = { url: string; publicId: string; takenAt?: string };
+
+/** Một phiên bản dữ liệu hiện trường đã bị thay thế (lưu khi mở khóa dữ liệu đã xác nhận). */
+export type TripDataRevision = {
+  id: string;
+  reason: string;
+  container_no: string | null;
+  seal_no: string | null;
+  cargo_weight_kg: number | null;
+  tare_weight_kg: number | null;
+  max_gross_kg: number | null;
+  confirmed_at: string | null;
+  created_at: string;
+  confirmer: { full_name: string } | null;
+  unlocker: { full_name: string } | null;
+};
 
 export type TripEvent = {
   id: string;
@@ -90,6 +132,8 @@ export type TripEvent = {
     reason?: string;
     note?: string;
     on_behalf?: boolean;
+    /** Mốc bấm lúc mất sóng, máy tài xế gửi lên sau khi có sóng lại. */
+    offline?: boolean;
   };
   lat: number | null;
   lng: number | null;
@@ -159,6 +203,13 @@ export function fmtDateTime(value: string | number | Date): string {
   return `${fmtTime(value)} · ${fmtDay(value)}`;
 }
 
+/** "17:00 · 21/12 (hôm nay)": thêm chữ "hôm nay" khi cùng ngày theo giờ Việt Nam. */
+export function fmtDateTimeToday(value: string | number | Date, now: number): string {
+  return fmtDay(value) === fmtDay(now) && Math.abs(new Date(value).getTime() - now) < 36 * 3600_000
+    ? `${fmtDateTime(value)} (hôm nay)`
+    : fmtDateTime(value);
+}
+
 /** Mốc 00:00 hôm nay theo giờ Việt Nam. */
 export function startOfVnDay(now: number): Date {
   const date = vnDate(now);
@@ -202,6 +253,16 @@ export function fmtKg(value: number | null | undefined): string {
   return `${Math.round(value).toLocaleString("vi-VN").replace(/,/g, ".")} kg`;
 }
 
+/** "NME26120045", hoặc "NME26120045 · container 2" với container thứ hai trở đi của lô. */
+export function jobLabel(trip: Pick<Trip, "job_code" | "container_seq">): string {
+  return trip.container_seq > 1 ? `${trip.job_code} · container ${trip.container_seq}` : trip.job_code;
+}
+
+/** Link tải ảnh Cloudinary về máy (thay vì mở trong trình duyệt). */
+export function downloadUrl(url: string): string {
+  return url.replace("/upload/", "/upload/fl_attachment/");
+}
+
 /** "+84901XXXXXX" -> "0901 XXX XXX" */
 export function fmtPhone(phone: string | null | undefined): string {
   if (!phone) return "";
@@ -212,7 +273,7 @@ export function fmtPhone(phone: string | null | undefined): string {
 /** Tin nhắn gửi tài xế kèm link chuyến (văn phòng sao chép và gửi qua Zalo hoặc SMS). */
 export function driverMessage(trip: Trip, driverName: string, link: string, companyName: string): string {
   return (
-    `${companyName} gửi anh ${driverName} chuyến ${trip.job_code}: lấy container rỗng tại ${trip.pickup_place} ` +
+    `${companyName} gửi anh ${driverName} chuyến ${jobLabel(trip)}: lấy container rỗng tại ${trip.pickup_place} ` +
     `lúc ${fmtTime(trip.pickup_at)} ngày ${fmtDay(trip.pickup_at)}, đóng hàng tại ${trip.warehouse}, ` +
     `hạ ${trip.port} trước ${fmtTime(trip.cutoff_at)} ngày ${fmtDay(trip.cutoff_at)}. ` +
     `Anh bấm vào link để nhận chuyến và cập nhật từng mốc: ${link}`

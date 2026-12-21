@@ -93,7 +93,10 @@ function PermissionMatrix() {
         <CardTitle>
           <h2>Ai được làm gì</h2>
         </CardTitle>
-        <CardDescription>Tài xế là người ngoài Công ty: chỉ thấy và cập nhật chuyến được giao cho mình.</CardDescription>
+        <CardDescription>
+          Tài xế là người ngoài Công ty: chỉ thấy và cập nhật chuyến được giao cho mình, sửa được mốc vừa cập nhật khi văn phòng chưa xác nhận. Mọi nhân viên
+          đều xem được ảnh hiện trường; tải ảnh về máy theo bảng dưới.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <Table>

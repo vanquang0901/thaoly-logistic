@@ -1,13 +1,13 @@
 "use client";
 
-import { ClipboardList, LayoutDashboard, PlusCircle, Users } from "lucide-react";
+import { BarChart3, ClipboardList, LayoutDashboard, PlusCircle, ShieldCheck, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { ROUTES } from "@/config/routes";
 import { cn } from "@/lib/utils";
 
-const ICONS = { dashboard: LayoutDashboard, tripNew: PlusCircle, users: Users, driver: ClipboardList };
+const ICONS = { dashboard: LayoutDashboard, tripNew: PlusCircle, reports: BarChart3, rules: ShieldCheck, users: Users, driver: ClipboardList };
 
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS };
 

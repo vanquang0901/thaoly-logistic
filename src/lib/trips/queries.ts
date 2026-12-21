@@ -6,6 +6,7 @@ import {
   startOfVnDay,
   type Person,
   type Trip,
+  type TripDataRevision,
   type TripDocument,
   type TripEvent,
   type TripIncident,
@@ -24,7 +25,17 @@ export type TripWithPeople = Trip & {
 };
 
 export type TripEventWithActor = TripEvent & { actor: { full_name: string; role: string } | null };
-export type TripNote = { id: string; body: string; created_at: string; author: { full_name: string; role: string } | null };
+export type TripNote = {
+  id: string;
+  kind: string;
+  body: string;
+  created_at: string;
+  author: { full_name: string; role: string } | null;
+};
+/** Chuyến khác của cùng mã Job (lô có nhiều container). */
+export type SiblingTrip = Pick<Trip, "id" | "job_code" | "container_seq" | "container_no" | "status" | "current_step"> & {
+  driver: { full_name: string } | null;
+};
 export type FeedEvent = TripEvent & {
   trip: { id: string; job_code: string; port: string } | null;
   actor: { full_name: string } | null;
@@ -78,6 +89,10 @@ export type TripDetail = {
   events: TripEventWithActor[];
   notes: TripNote[];
   documents: TripDocument[];
+  /** Các phiên bản dữ liệu hiện trường đã bị thay thế, cũ nhất trước. */
+  revisions: TripDataRevision[];
+  /** Mọi container của cùng mã Job (gồm cả chuyến đang xem), theo thứ tự container. */
+  siblings: SiblingTrip[];
 };
 
 async function loadTripParts(tripId: string) {
@@ -90,7 +105,7 @@ async function loadTripParts(tripId: string) {
       .order("created_at", { ascending: true }),
     supabase
       .from("trip_notes")
-      .select("id, body, created_at, author:profiles(full_name, role)")
+      .select("id, kind, body, created_at, author:profiles(full_name, role)")
       .eq("trip_id", tripId)
       .order("created_at", { ascending: true }),
     supabase
@@ -116,11 +131,31 @@ export async function getTripDetail(id: string): Promise<TripDetail | null> {
     .eq("id", id)
     .maybeSingle();
   if (!data) return null;
-  return { trip: data as TripDetail["trip"], ...(await loadTripParts(id)) };
+  const [parts, revisions, siblings] = await Promise.all([
+    loadTripParts(id),
+    supabase
+      .from("trip_data_revisions")
+      .select(
+        "id, reason, container_no, seal_no, cargo_weight_kg, tare_weight_kg, max_gross_kg, confirmed_at, created_at, confirmer:profiles!trip_data_revisions_confirmed_by_fkey(full_name), unlocker:profiles!trip_data_revisions_unlocked_by_fkey(full_name)",
+      )
+      .eq("trip_id", id)
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("trips")
+      .select("id, job_code, container_seq, container_no, status, current_step, driver:profiles!trips_driver_id_fkey(full_name)")
+      .eq("job_code", data.job_code)
+      .order("container_seq", { ascending: true }),
+  ]);
+  return {
+    trip: data as TripDetail["trip"],
+    ...parts,
+    revisions: (revisions.data ?? []) as unknown as TripDataRevision[],
+    siblings: (siblings.data ?? []) as unknown as SiblingTrip[],
+  };
 }
 
 /** Chuyến theo mã trong link gửi tài xế. RLS bảo đảm tài xế chỉ mở được chuyến của mình. */
-export async function getTripByCode(code: string): Promise<Omit<TripDetail, "notes"> | null> {
+export async function getTripByCode(code: string): Promise<Pick<TripDetail, "trip" | "events" | "documents"> | null> {
   if (!/^[A-Z0-9]{4,12}$/i.test(code)) return null;
   const supabase = await createClient();
   const { data } = await supabase
@@ -143,6 +178,29 @@ export async function listMyTrips(): Promise<TripWithPeople[]> {
     .limit(30);
   if (error) throw new Error(`Không tải được chuyến: ${error.message}`);
   return (data ?? []) as TripWithPeople[];
+}
+
+/** Dữ liệu một chuyến cho Báo cáo nhà xe. */
+export type ReportTrip = Pick<Trip, "id" | "carrier" | "status" | "current_step" | "cutoff_at" | "completed_at" | "alert_cutoff_hours"> & {
+  incidents: { reason: string }[];
+  events: { kind: string; step: number | null; created_at: string; voided_at: string | null; payload: { on_behalf?: boolean } | null }[];
+};
+
+/** Các chuyến (không tính chuyến đã hủy) có giờ cắt máng trong khoảng [from, to). */
+export async function listReportTrips(from: string, to: string): Promise<ReportTrip[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("trips")
+    .select(
+      "id, carrier, status, current_step, cutoff_at, completed_at, alert_cutoff_hours, incidents:trip_incidents(reason), events:trip_events(kind, step, created_at, voided_at, payload)",
+    )
+    .neq("status", "cancelled")
+    .gte("cutoff_at", from)
+    .lt("cutoff_at", to)
+    .order("cutoff_at", { ascending: true })
+    .limit(2000);
+  if (error) throw new Error(`Không tải được dữ liệu báo cáo: ${error.message}`);
+  return (data ?? []) as unknown as ReportTrip[];
 }
 
 export type DriverOption = {

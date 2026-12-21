@@ -21,14 +21,20 @@ export const PERMISSIONS = {
   "trips.view": ["admin", "forwarder"],
   /** Thêm ghi chú nội bộ. */
   "trips.note": ["admin", "forwarder"],
-  /** Tạo chuyến, gửi link cho tài xế, hủy chuyến. */
+  /** Tạo chuyến, gửi lại hoặc thu hồi link, đổi tài xế, đổi booking, hủy chuyến. */
   "trips.create": ["admin", "forwarder"],
   /** Cập nhật mốc thay tài xế khi cần. */
   "trips.updateMilestone": ["admin", "forwarder"],
   /** Xác nhận số container, số seal, trọng lượng. */
   "trips.confirmData": ["admin", "forwarder"],
+  /** Mở khóa dữ liệu đã xác nhận (phải ghi lý do, hệ thống lưu phiên bản cũ). */
+  "trips.unlockData": ["admin", "forwarder"],
+  /** Tải ảnh hiện trường về máy (mọi nhân viên đều xem được ảnh trên hệ thống). */
+  "trips.downloadPhotos": ["admin", "forwarder"],
   /** Nhận cảnh báo và ghi nhận đã xử lý sự cố. */
   "trips.handleAlerts": ["admin", "forwarder"],
+  /** Xem báo cáo nhà xe. */
+  "reports.view": ["admin", "forwarder"],
   /** Tạo, khoá, mở khoá tài khoản. */
   "users.manage": ["admin"],
   /** Nhận chuyến và cập nhật mốc cho chuyến của chính mình. */
@@ -40,10 +46,13 @@ export type Permission = keyof typeof PERMISSIONS;
 export const PERMISSION_LABELS: Record<Permission, string> = {
   "trips.view": "Xem Tổng quan và chi tiết lô hàng",
   "trips.note": "Thêm ghi chú nội bộ",
-  "trips.create": "Tạo chuyến, gửi link",
+  "trips.create": "Tạo chuyến, gửi lại hoặc thu hồi link, đổi tài xế",
   "trips.updateMilestone": "Cập nhật mốc thay tài xế",
   "trips.confirmData": "Xác nhận dữ liệu hiện trường",
+  "trips.unlockData": "Mở khóa dữ liệu đã xác nhận",
+  "trips.downloadPhotos": "Tải ảnh hiện trường về máy",
   "trips.handleAlerts": "Nhận và xử lý cảnh báo",
+  "reports.view": "Xem báo cáo nhà xe",
   "users.manage": "Quản lý tài khoản",
   "driver.ownTrips": "Cập nhật mốc chuyến của mình",
 };

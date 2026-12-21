@@ -1,4 +1,4 @@
-import { fmtDuration, fmtTime, stepInfo, type Trip, type TripIncident } from "./shared";
+import { BUFFER_HOURS, fmtDuration, fmtTime, stepInfo, type Trip, type TripIncident } from "./shared";
 
 export type StatusTone = "bad" | "warn" | "info" | "idle" | "ok";
 /** Nhóm lọc trên Tổng quan: cần xử lý / đang vận chuyển / đã hạ bãi. */
@@ -14,6 +14,16 @@ export type TripStatus = {
   /** Loại cảnh báo cần Bộ phận giao nhận xử lý (nếu có). */
   alert: "incident" | "late" | "stale" | "declined" | "not_accepted" | null;
 };
+
+/** Dữ liệu mốc 3 đã có nhưng văn phòng chưa xác nhận (lọc "Chờ chứng từ xác nhận" trên Tổng quan). */
+export function awaitsDataConfirmation(trip: Pick<Trip, "status" | "current_step" | "data_confirmed_at">): boolean {
+  return trip.current_step >= 3 && !trip.data_confirmed_at && trip.status !== "cancelled" && trip.status !== "declined";
+}
+
+/** Số giờ chạy dự kiến từ kho ra cảng đang dùng cho chuyến (phần còn lại của mức cảnh báo là giờ dự phòng). */
+export function travelHoursOf(trip: Pick<Trip, "alert_cutoff_hours">): number {
+  return Math.max(Number(trip.alert_cutoff_hours) - BUFFER_HOURS, 0);
+}
 
 const HOUR = 60 * 60 * 1000;
 
@@ -47,7 +57,7 @@ export function computeTripStatus(trip: Trip, openIncident: TripIncident | null,
     return { group: "done", tone: "ok", label: "Đã hạ bãi", note: "Mốc 5/5", alert: null };
   }
   if (trip.status === "declined") {
-    return { group: "warn", tone: "bad", label: "Tài xế từ chối chuyến", note: "Cần đổi tài xế hoặc tạo lại chuyến", alert: "declined" };
+    return { group: "warn", tone: "bad", label: "Tài xế từ chối chuyến", note: "Cần đổi tài xế hoặc hủy chuyến", alert: "declined" };
   }
   if (openIncident) {
     return {
@@ -68,7 +78,9 @@ export function computeTripStatus(trip: Trip, openIncident: TripIncident | null,
     return { group: "warn", tone: "bad", label: "Trễ mốc: chưa hạ bãi", note: "Mốc 4/5 · đã quá giờ cắt máng", alert: "late" };
   }
 
-  if (trip.status === "assigned") {
+  // Chưa có mốc nào: chờ tài xế nhận chuyến. (Sau khi đổi tài xế giữa chuyến, các mốc cũ vẫn giữ nguyên
+  // nên chuyến đi tiếp các kiểm tra bên dưới.)
+  if (trip.status === "assigned" && step === 0) {
     if (now >= new Date(trip.pickup_at).getTime()) {
       return { group: "warn", tone: "warn", label: "Tài xế chưa nhận chuyến", note: "Đã quá giờ lấy rỗng dự kiến", alert: "not_accepted" };
     }
@@ -80,17 +92,25 @@ export function computeTripStatus(trip: Trip, openIncident: TripIncident | null,
     return {
       group: "warn",
       tone: "warn",
-      label: "Trễ mốc: tài xế chưa cập nhật",
+      label: trip.status === "assigned" ? "Tài xế mới chưa nhận chuyến" : "Trễ mốc: tài xế chưa cập nhật",
       note: `${stepNote} · mốc gần nhất cách đây ${fmtDuration(now - lastUpdate)}`,
       alert: "stale",
     };
   }
 
-  let note = stepNote;
-  if (step === 0) note = `Mốc 0/5 · lấy rỗng lúc ${fmtTime(trip.pickup_at)}`;
-  if (step >= 3 && !trip.data_confirmed_at) note = `${stepNote} · chờ xác nhận seal, trọng lượng`;
+  if (trip.status === "assigned") {
+    return { group: "run", tone: "idle", label: "Chờ tài xế mới nhận chuyến", note: `${stepNote} · đã đổi tài xế`, alert: null };
+  }
 
-  return { group: "run", tone: step === 0 ? "idle" : "info", label: STEP_LABELS[step], note, alert: null };
+  let note = stepNote;
+  let label = STEP_LABELS[step];
+  if (step === 0) note = `Mốc 0/5 · lấy rỗng lúc ${fmtTime(trip.pickup_at)}`;
+  if (awaitsDataConfirmation(trip)) {
+    note = `${stepNote} · chờ chứng từ xác nhận seal, trọng lượng`;
+    if (step === 3) label = "Đóng hàng xong · chờ chứng từ";
+  }
+
+  return { group: "run", tone: step === 0 ? "idle" : "info", label, note, alert: null };
 }
 
 /** Tên mốc tiếp theo tài xế cần cập nhật, hoặc `null` nếu chuyến đã xong. */

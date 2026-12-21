@@ -8,7 +8,7 @@ import { tripLinkPath } from "@/config/routes";
 import { requireDriver } from "@/lib/auth/dal";
 import { requestNow } from "@/lib/time";
 import { listMyTrips, openIncidentOf } from "@/lib/trips/queries";
-import { fmtDateTime } from "@/lib/trips/shared";
+import { fmtDateTime, fmtDateTimeToday, jobLabel } from "@/lib/trips/shared";
 import { computeTripStatus } from "@/lib/trips/status";
 
 export const metadata: Metadata = { title: "Chuyến của tôi" };
@@ -51,16 +51,16 @@ async function MyTrips() {
               className="flex min-h-11 flex-col gap-2 rounded-xl border bg-card p-4 hover:bg-muted/50"
             >
               <span className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold">Chuyến {trip.job_code}</span>
-                <StatusBadge tone={trip.status === "assigned" ? "warn" : status.tone}>
-                  {trip.status === "assigned" ? "Chờ anh nhận chuyến" : `Mốc ${trip.current_step}/5`}
+                <span className="font-semibold">Chuyến {jobLabel(trip)}</span>
+                <StatusBadge tone={trip.link_revoked_at ? "idle" : trip.status === "assigned" ? "warn" : status.tone}>
+                  {trip.link_revoked_at ? "Link đã bị thu hồi" : trip.status === "assigned" ? "Chờ anh nhận chuyến" : `Mốc ${trip.current_step}/5`}
                 </StatusBadge>
               </span>
               <span className="text-sm text-muted-foreground">
-                Lấy rỗng: {trip.pickup_place} · {fmtDateTime(trip.pickup_at)}
+                Lấy rỗng: {trip.pickup_place} · {fmtDateTimeToday(trip.pickup_at, now)}
               </span>
               <span className="text-sm text-muted-foreground">
-                Hạ bãi: {trip.port} · cắt máng {fmtDateTime(trip.cutoff_at)}
+                Hạ bãi: {trip.port} · cắt máng {fmtDateTimeToday(trip.cutoff_at, now)}
               </span>
             </Link>
           );
@@ -75,7 +75,7 @@ async function MyTrips() {
           <ul className="flex flex-col divide-y rounded-xl border text-sm">
             {past.map((trip) => (
               <li key={trip.id} className="flex justify-between gap-3 p-3">
-                <span className="font-medium">{trip.job_code}</span>
+                <span className="font-medium">{jobLabel(trip)}</span>
                 <span className="text-muted-foreground">hạ bãi {trip.completed_at ? fmtDateTime(trip.completed_at) : ""}</span>
               </li>
             ))}

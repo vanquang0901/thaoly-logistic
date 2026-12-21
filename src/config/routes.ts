@@ -8,6 +8,10 @@ export const ROUTES = {
   /** Chi tiết lô hàng: /trips/<id>; tạo chuyến: /trips/new. */
   trips: "/trips",
   tripNew: "/trips/new",
+  /** Báo cáo nhà xe. */
+  reports: "/reports",
+  /** Quy tắc dữ liệu và xử lý ngoại lệ. */
+  rules: "/rules",
   /** Quản lý tài khoản (chỉ quản trị viên). */
   users: "/users",
   /** Danh sách chuyến của tài xế. */
@@ -36,6 +40,8 @@ export const API_PREFIX = "/apis";
 export const PRIVATE_ROUTE_PREFIXES: readonly string[] = [
   ROUTES.dashboard,
   ROUTES.trips,
+  ROUTES.reports,
+  ROUTES.rules,
   ROUTES.users,
   ROUTES.driver,
   ROUTES.tripLink,

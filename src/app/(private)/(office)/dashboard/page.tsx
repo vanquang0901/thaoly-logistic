@@ -11,8 +11,8 @@ import { requirePermission } from "@/lib/auth/dal";
 import { can } from "@/lib/auth/roles";
 import { requestNow } from "@/lib/time";
 import { listDashboardTrips, listRecentEvents, openIncidentOf, type FeedEvent } from "@/lib/trips/queries";
-import { fmtDateTime, fmtDay, fmtDuration, fmtRemaining, fmtTime, startOfVnDay, stepInfo } from "@/lib/trips/shared";
-import { computeTripStatus } from "@/lib/trips/status";
+import { fmtDateTime, fmtDay, fmtDuration, fmtRemaining, fmtTime, jobLabel, startOfVnDay, stepInfo } from "@/lib/trips/shared";
+import { awaitsDataConfirmation, computeTripStatus } from "@/lib/trips/status";
 
 import { TripsTable, type TripRow } from "./trips-table";
 
@@ -42,8 +42,13 @@ async function Dashboard() {
       const done = trip.status === "completed" && trip.completed_at;
       return {
         id: trip.id,
-        job: trip.job_code,
+        job: jobLabel(trip),
         line: [trip.shipping_line, trip.port].filter(Boolean).join(" · "),
+        port: trip.port,
+        // Tình trạng cần chú ý, cho bộ lọc trên danh sách.
+        late: status.alert === "late" || status.alert === "stale",
+        incident: status.alert === "incident",
+        awaitingData: awaitsDataConfirmation(trip),
         customer: trip.customer,
         container: trip.container_no ?? "Chưa có",
         size: `1 x ${trip.container_type}`,

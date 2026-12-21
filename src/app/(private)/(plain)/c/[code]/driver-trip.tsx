@@ -1,14 +1,26 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { uploadFile } from "@/lib/cloudinary/upload";
-import { clearIncident, reportIncident, respondToTrip, submitMilestone, undoMilestone } from "@/lib/trips/actions";
-import { DOCUMENT_LABELS, INCIDENT_REASONS, STEPS, normalizeContainerNo, stepInfo, type Photo, type TripDocument } from "@/lib/trips/shared";
+import { validateFile } from "@/lib/cloudinary/upload-kinds";
+import { clearIncident, reportIncident, respondToTrip, submitMilestone, undoMilestone, type ActionResult } from "@/lib/trips/actions";
+import { deleteQueuedMilestone, loadQueuedMilestone, saveQueuedMilestone, type QueuedMilestone } from "@/lib/trips/offline-queue";
+import {
+  DOCUMENT_LABELS,
+  INCIDENT_REASONS,
+  STEPS,
+  fmtTime,
+  normalizeContainerNo,
+  stepInfo,
+  type Photo,
+  type TripDocument,
+} from "@/lib/trips/shared";
 import { useAction } from "@/lib/use-action";
 import { cn } from "@/lib/utils";
 
@@ -29,8 +41,12 @@ export type DriverTripData = {
   bookingNo: string | null;
   shippingLine: string | null;
   containerType: string;
+  /** Mốc vừa ghi nhận do chính tài xế này cập nhật (không phải tài xế trước hay văn phòng cập nhật thay). */
+  lastStepIsMine: boolean;
   /** Văn phòng đã xác nhận dữ liệu: tài xế không tự sửa mốc 1 và 3 được nữa. */
   locked: boolean;
+  /** Giờ văn phòng xác nhận dữ liệu, ví dụ "10:52". */
+  lockedAt: string | null;
   /** Giờ ghi nhận của từng mốc, `null` nếu chưa có. */
   times: (string | null)[];
   incident: { reason: string; at: string } | null;
@@ -49,6 +65,112 @@ function getPosition(): Promise<{ lat: number; lng: number } | null> {
       { timeout: 6000, maximumAge: 60000 },
     );
   });
+}
+
+/** Ảnh hiện trường phải vừa chụp bằng camera: ảnh có sẵn trong máy (cũ hơn mức này) bị từ chối. */
+const PHOTO_MAX_AGE_MS = 5 * 60_000;
+
+/**
+ * Gửi về văn phòng một mốc đã lưu tạm trên máy: tải ảnh lên trước (nếu lúc bấm chưa tải được), rồi ghi mốc
+ * với giờ tài xế đã bấm. Ném lỗi khi chưa có sóng.
+ */
+async function sendQueued(item: QueuedMilestone): Promise<ActionResult> {
+  let photo = item.photo;
+  if (!photo && item.photoFile) {
+    const uploaded = await uploadFile(item.photoFile, "image");
+    photo = { url: uploaded.url, publicId: uploaded.publicId, takenAt: item.photoTakenAt };
+    // Ghi nhớ ảnh đã tải xong, để lần thử sau không phải tải lại.
+    await saveQueuedMilestone({ ...item, photo, photoFile: null }).catch(() => undefined);
+  }
+  return submitMilestone(item.tripId, {
+    step: item.step,
+    containerNo: item.containerNo,
+    sealNo: item.sealNo,
+    cargoWeightKg: item.cargoWeightKg,
+    photos: photo ? [photo] : [],
+    lat: item.lat,
+    lng: item.lng,
+    occurredAt: item.occurredAt,
+  });
+}
+
+type QueueState = { item: QueuedMilestone | null; sending: boolean; sent: boolean; error: string | null };
+const EMPTY_QUEUE: QueueState = { item: null, sending: false, sent: false, error: null };
+
+/** Mốc đang lưu tạm trên máy của chuyến này: tự gửi khi mở lại trang hoặc khi có sóng trở lại. */
+function useQueuedMilestone(tripId: string, nextStep: number) {
+  const router = useRouter();
+  const [state, setState] = useState<QueueState>(EMPTY_QUEUE);
+  const busy = useRef(false);
+
+  const attempt = useCallback(
+    async (item: QueuedMilestone) => {
+      if (busy.current) return;
+      busy.current = true;
+      setState({ item, sending: true, sent: false, error: null });
+      try {
+        const result = await sendQueued(item);
+        if (result.error) {
+          setState({ item, sending: false, sent: false, error: result.error });
+        } else {
+          await deleteQueuedMilestone(item.tripId);
+          setState({ item, sending: false, sent: true, error: null });
+        }
+        // Tải lại trạng thái chuyến: nếu mốc đã được ghi nhận, màn hình chuyển sang mốc kế tiếp.
+        router.refresh();
+      } catch {
+        setState({
+          item,
+          sending: false,
+          sent: false,
+          error: navigator.onLine ? "Chưa gửi được về văn phòng. Máy sẽ thử lại, hoặc anh bấm Gửi lại ngay." : null,
+        });
+      } finally {
+        busy.current = false;
+      }
+    },
+    [router],
+  );
+
+  useEffect(() => {
+    let active = true;
+    void loadQueuedMilestone(tripId).then((item) => {
+      if (!active || !item) return;
+      // Mốc lưu tạm đã được ghi nhận từ trước (hoặc chuyến đã đổi): bỏ bản lưu.
+      if (item.step !== nextStep) return void deleteQueuedMilestone(tripId);
+      if (navigator.onLine) void attempt(item);
+      else setState({ item, sending: false, sent: false, error: null });
+    });
+    return () => {
+      active = false;
+    };
+  }, [tripId, nextStep, attempt]);
+
+  const waiting = state.sent ? null : state.item;
+  useEffect(() => {
+    if (!waiting) return;
+    const onOnline = () => void attempt(waiting);
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [waiting, attempt]);
+
+  async function enqueue(item: QueuedMilestone): Promise<ActionResult> {
+    try {
+      await saveQueuedMilestone(item);
+    } catch {
+      return { error: "Máy không lưu tạm được mốc này. Anh giữ nguyên màn hình và bấm xác nhận lại khi có sóng." };
+    }
+    if (navigator.onLine) void attempt(item);
+    else setState({ item, sending: false, sent: false, error: null });
+    return { ok: true };
+  }
+
+  async function discard() {
+    await deleteQueuedMilestone(tripId);
+    setState(EMPTY_QUEUE);
+  }
+
+  return { ...state, enqueue, discard, retry: () => (state.item ? void attempt(state.item) : undefined) };
 }
 
 export function DriverTrip({ trip, uploadsEnabled, officePhone }: Props) {
@@ -173,6 +295,11 @@ function AcceptTrip({ trip, onShowDocs }: { trip: DriverTripData; onShowDocs: ()
       >
         Tôi không chạy chuyến này
       </Button>
+      {trip.step > 0 && (
+        <p className="rounded-xl bg-muted p-3 text-sm">
+          Chuyến này anh nhận lại từ tài xế khác. Đã có {trip.step}/5 mốc được cập nhật, anh làm tiếp từ mốc {trip.step + 1}: {stepInfo(trip.step + 1).name}.
+        </p>
+      )}
       <div className="rounded-xl border p-4 text-sm">
         <h3 className="font-medium">Trong chuyến, anh sẽ cập nhật 5 mốc</h3>
         <ol className="mt-2 flex flex-col gap-1 text-muted-foreground">
@@ -231,24 +358,42 @@ function ActiveTrip({ trip, uploadsEnabled }: { trip: DriverTripData; uploadsEna
   const [sealNo, setSealNo] = useState("");
   const [weight, setWeight] = useState("");
   const [photos, setPhotos] = useState<Photo[]>([]);
+  /** Ảnh đã chụp nhưng chưa tải lên được vì mất sóng: giữ trên máy, gửi cùng lúc với mốc. */
+  const [photoFile, setPhotoFile] = useState<{ file: File; takenAt: string } | null>(null);
   const [uploadPercent, setUploadPercent] = useState<number | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [issueOpen, setIssueOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const { pending, error, run, clearError } = useAction();
+  const queue = useQueuedMilestone(trip.id, next);
 
   const needsPhoto = uploadsEnabled && !!info.photoLabel;
-  const canUndo = trip.step >= 1 && !(trip.locked && (trip.step === 1 || trip.step === 3));
+  const lockedStep = trip.locked && (trip.step === 1 || trip.step === 3);
+  const canUndo = trip.step >= 1 && !lockedStep && trip.lastStepIsMine;
+  const hasPhoto = photos.length > 0 || photoFile !== null;
 
   async function onPhoto(file: File | undefined) {
     if (!file) return;
+    const invalid = validateFile(file, "image");
+    if (invalid) return setLocalError(invalid);
+    // Ảnh phải vừa chụp bằng camera, không lấy ảnh có sẵn trong máy.
+    if (Date.now() - file.lastModified > PHOTO_MAX_AGE_MS) {
+      return setLocalError("Ảnh này có sẵn trong máy, không dùng được. Anh chụp trực tiếp bằng camera.");
+    }
+    const takenAt = new Date().toISOString();
     setLocalError(null);
+    setPhotos([]);
+    setPhotoFile(null);
+    if (!navigator.onLine) return setPhotoFile({ file, takenAt });
+
     setUploadPercent(0);
     try {
       const uploaded = await uploadFile(file, "image", { onProgress: setUploadPercent });
-      setPhotos([{ url: uploaded.url, publicId: uploaded.publicId }]);
+      setPhotos([{ url: uploaded.url, publicId: uploaded.publicId, takenAt }]);
     } catch (uploadError) {
-      setLocalError(uploadError instanceof Error ? uploadError.message : "Không tải được ảnh. Anh thử chụp lại.");
+      // Mất sóng giữa chừng: giữ ảnh trên máy. Lỗi khác thì báo để tài xế chụp lại.
+      if (!navigator.onLine) setPhotoFile({ file, takenAt });
+      else setLocalError(uploadError instanceof Error ? uploadError.message : "Không tải được ảnh. Anh thử chụp lại.");
     } finally {
       setUploadPercent(null);
     }
@@ -262,20 +407,36 @@ function ActiveTrip({ trip, uploadsEnabled }: { trip: DriverTripData; uploadsEna
     }
     if (next === 3 && sealNo.trim().length < 3) return setLocalError("Anh nhập số in trên seal.");
     if (next === 3 && !(Number(weight) > 0)) return setLocalError("Anh nhập trọng lượng hàng (kg), ví dụ 18450.");
-    if (needsPhoto && photos.length === 0) return setLocalError("Anh cần chụp ảnh trước khi xác nhận.");
+    if (needsPhoto && !hasPhoto) return setLocalError("Anh cần chụp ảnh trước khi xác nhận.");
     setLocalError(null);
 
+    // Giờ ghi nhận của mốc là giờ anh bấm nút, kể cả khi máy gửi sau.
+    const occurredAt = new Date().toISOString();
     run(async () => {
       const position = await getPosition();
-      return submitMilestone(trip.id, {
+      const fields = {
         step: next,
         containerNo,
         sealNo,
         cargoWeightKg: weight ? Number(weight) : undefined,
-        photos,
         lat: position?.lat,
         lng: position?.lng,
-      });
+      };
+      const queued: QueuedMilestone = {
+        tripId: trip.id,
+        ...fields,
+        photo: photos[0] ?? null,
+        photoFile: photoFile?.file ?? null,
+        photoTakenAt: photoFile?.takenAt,
+        occurredAt,
+      };
+      // Mất sóng, hoặc ảnh còn nằm trên máy: lưu tạm, máy tự gửi khi có sóng.
+      if (!navigator.onLine || photoFile) return queue.enqueue(queued);
+      try {
+        return await submitMilestone(trip.id, { ...fields, photos });
+      } catch {
+        return queue.enqueue(queued);
+      }
     });
   }
 
@@ -310,14 +471,58 @@ function ActiveTrip({ trip, uploadsEnabled }: { trip: DriverTripData; uploadsEna
           <span>
             Vừa ghi nhận: <span className="font-medium">{stepInfo(trip.step).short}</span> · {trip.times[trip.step - 1]}
           </span>
-          {canUndo && (
+          {canUndo && !queue.item && (
             <Button type="button" variant="outline" className="h-11" disabled={pending} onClick={() => run(() => undoMilestone(trip.id))}>
               Sửa lại
             </Button>
           )}
+          {lockedStep && <span className="shrink-0 rounded-full border bg-background px-3 py-1 text-xs font-medium">Đã khóa</span>}
         </div>
       )}
+      {lockedStep && (
+        <p className="text-sm text-muted-foreground">
+          Văn phòng đã xác nhận {trip.step === 1 ? "số container" : "số seal và trọng lượng"}
+          {trip.lockedAt ? ` lúc ${trip.lockedAt}` : ""}. Cần sửa, anh bấm Gọi văn phòng.
+        </p>
+      )}
 
+      {queue.item ? (
+        <section className="flex flex-col gap-3 rounded-2xl border-2 border-warning bg-warning-soft p-4" role="status" aria-labelledby="queued-title">
+          <div>
+            <p className="text-xs font-medium tracking-wide text-warning">ĐÃ LƯU TRÊN MÁY · BƯỚC {queue.item.step}/5</p>
+            <h2 id="queued-title" className="text-lg font-semibold">
+              {stepInfo(queue.item.step).name}
+            </h2>
+          </div>
+          <p className="text-sm">
+            Anh đã bấm xác nhận lúc {fmtTime(queue.item.occurredAt)}.{" "}
+            {queue.sent
+              ? "Đã gửi về văn phòng."
+              : queue.sending
+                ? "Đang gửi về văn phòng…"
+                : "Đang mất sóng nên chưa gửi được. Máy tự gửi khi có sóng, giờ ghi nhận vẫn là giờ anh bấm."}
+          </p>
+          {!queue.sent && <p className="text-xs text-warning">Anh đừng đăng xuất hoặc xóa dữ liệu trình duyệt trước khi mốc được gửi.</p>}
+          <ErrorText error={queue.error} />
+          {!queue.sent && !queue.sending && (
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" className="h-11" onClick={queue.retry}>
+                Gửi lại ngay
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11"
+                onClick={() => {
+                  if (window.confirm("Bỏ mốc đã lưu trên máy để nhập lại?")) void queue.discard();
+                }}
+              >
+                Bỏ và nhập lại
+              </Button>
+            </div>
+          )}
+        </section>
+      ) : (
       <section className="flex flex-col gap-4 rounded-2xl border-2 border-primary bg-card p-4" aria-labelledby="task-title">
         <div>
           <p className="text-xs font-medium tracking-wide text-muted-foreground">VIỆC CẦN LÀM · BƯỚC {next}/5</p>
@@ -396,16 +601,21 @@ function ActiveTrip({ trip, uploadsEnabled }: { trip: DriverTripData; uploadsEna
             <Button
               type="button"
               variant="outline"
-              className={cn("h-12", photos.length > 0 ? "border-success bg-success-soft text-success hover:bg-success-soft" : "border-dashed border-[#5b6b80] bg-background text-primary")}
+              className={cn("h-12", hasPhoto ? "border-success bg-success-soft text-success hover:bg-success-soft" : "border-dashed border-[#5b6b80] bg-background text-primary")}
               disabled={uploadPercent !== null}
               onClick={() => fileInput.current?.click()}
             >
               {uploadPercent !== null
                 ? `Đang tải ảnh… ${uploadPercent}%`
-                : photos.length > 0
+                : hasPhoto
                   ? "Đã chụp 1 ảnh · Bấm để chụp lại"
                   : info.photoLabel}
             </Button>
+            <p className="text-xs text-muted-foreground">
+              {next === 1 && "Chụp cả cửa container để thấy số container, TARE và MAX GROSS. "}
+              Chụp trực tiếp bằng camera, thấy rõ chữ số và đủ sáng. Ứng dụng không cho chọn ảnh có sẵn trong máy.
+              {photoFile && " Ảnh đang giữ trên máy vì mất sóng, sẽ gửi cùng lúc với mốc."}
+            </p>
           </>
         )}
 
@@ -414,8 +624,11 @@ function ActiveTrip({ trip, uploadsEnabled }: { trip: DriverTripData; uploadsEna
         <Button type="button" size="lg" className="h-12 text-base" disabled={pending || uploadPercent !== null} onClick={confirm}>
           {pending ? "Đang gửi…" : `Xác nhận: ${info.name}`}
         </Button>
-        <p className="text-center text-xs text-muted-foreground">Giờ và vị trí xe được tự ghi lại khi anh bấm xác nhận</p>
+        <p className="text-center text-xs text-muted-foreground">
+          Giờ và vị trí được tự ghi lại khi anh bấm xác nhận. Mất sóng vẫn bấm được, máy tự gửi khi có sóng.
+        </p>
       </section>
+      )}
 
       {issueOpen && (
         <div className="flex flex-col gap-2 rounded-xl border p-4">
